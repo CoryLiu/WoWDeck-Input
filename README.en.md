@@ -6,19 +6,19 @@
 
 ![WoWDeck Input: Chinese voice input and external keyboard support](https://raw.githubusercontent.com/iCodyYang/WoWDeck-Input/main/docs/images/wowdeck-input-2.0-cover.png)
 
-[Download v2.0.1](https://github.com/iCodyYang/WoWDeck-Input/releases/download/v2.0.1/WoWDeck-Input-2.0.1.zip) · [Release files](https://github.com/iCodyYang/WoWDeck-Input/releases/tag/v2.0.1) · [Detailed voice guide (Chinese)](docs/VOICE.md)
+[Download v2.1.0](https://github.com/iCodyYang/WoWDeck-Input/releases/download/v2.1.0/WoWDeck-Input-2.1.0.zip) · [Release files](https://github.com/iCodyYang/WoWDeck-Input/releases/tag/v2.1.0) · [Detailed voice guide (Chinese)](docs/VOICE.md)
 
 WoWDeck Input is a [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) plugin with two independently controlled features:
 
 - **Physical-keyboard Chinese input:** full Pinyin, Xiaohe double Pinyin, and optional Wubi 86. Supports external keyboards and compatible handheld built-in keyboards.
-- **Voice input:** sign in with your own Doubao account using a QR code, hold F7 or a mapped back button to speak, then release to fill the game's text field.
+- **Voice input:** choose Doubao (QR sign-in) or MiniMax (your own API key) in the voice settings, hold F7 or a mapped back button to speak, then release to fill the game's text field.
 
-The current version is **2.0.1**. The release contains no account sessions or personal settings.
+The current version is **2.1.0**. The release contains no account sessions or personal settings.
 
 ## Install or upgrade
 
 1. Install Decky Loader using its [official instructions](https://github.com/SteamDeckHomebrew/decky-loader#installation). Initial Decky setup may require Desktop Mode; skip this if Decky is already installed.
-2. Download **`WoWDeck-Input-2.0.1.zip`**. Do not extract it or choose a `-source` / automatically generated GitHub “Source code” archive.
+2. Download **`WoWDeck-Input-2.1.0.zip`**. Do not extract it or choose a `-source` / automatically generated GitHub “Source code” archive.
 3. In Gaming Mode, open **… → Decky plug icon → settings cog**. Enable **Developer Mode** under **General**.
 4. Open **Developer → Third-party plugins → Install Plugin from ZIP → Browse**, select the ZIP, and confirm. The download link above can also be used for URL installation.
 5. Open **WoWDeck Input**, enable **总开关** (master switch), and enable keyboard or voice input as needed.
@@ -47,7 +47,7 @@ Change **听写快捷键** to another available function key if necessary, then 
 
 **调整波形位置和透明度** adjusts the waveform position and opacity, including a draggable preview and sliders. Turning off voice or the master switch stops the service and retains login data. **退出登录 → 确认退出** signs out and deletes the plugin's local login profile; scan again to use another account.
 
-Voice-enabled means standby, not continuous recording. Audio is recorded while the trigger is held. Voice needs network access and Doubao's web service; keyboard and Wubi input do not depend on a Doubao account.
+Voice-enabled means standby, not continuous recording. Audio is recorded while the trigger is held. Voice needs network access and the selected speech service (Doubao's web service, or the MiniMax open platform); keyboard and Wubi input do not depend on any account.
 
 ### Optional WoW draft clearing
 
@@ -58,7 +58,7 @@ Basic dictation does not need an in-game addon. Double-tap clearing currently su
 3. Fully restart the game to load the addon.
 4. After voice text is inserted, double-tap the same dictation key to clear that current unsent draft, then hold to dictate again.
 
-Alternatively, extract `WoWDeckDraft-2.0.1.zip` into the correct game's `Interface/AddOns/` directory. The ZIP follows the main release number; the addon internally remains 0.2.3. Existing 0.2.3 installations need no update.
+Alternatively, extract `WoWDeckDraft-2.1.0.zip` into the correct game's `Interface/AddOns/` directory. The ZIP follows the main release number; the addon internally remains 0.2.3. Existing 0.2.3 installations need no update.
 
 This is not universal undo or select-all deletion. Sending the message, switching chat fields or changing the draft invalidates the previous draft's clearing eligibility. No persistent Clear or Move buttons appear in the game.
 
@@ -103,7 +103,7 @@ If text insertion fails, close Steam menus and refocus the game input. Focus cha
 
 ## Privacy, restoration and removal
 
-Keyboard and Wubi input are local. Held-key voice audio is sent to Doubao; there is no shared account or project relay. Login data stays on each user's device. The repository and release packages exclude credentials, recordings, personal settings and device backups. Insertion uses and replaces the clipboard, leaving the newest phrase available to the game. See [Privacy](PRIVACY.md).
+Keyboard and Wubi input are local. Held-key voice audio is sent to Doubao, or to the MiniMax open platform when you select it; there is no shared account or project relay. A MiniMax API key you type in stays in the local plugin settings. Login data stays on each user's device. The repository and release packages exclude credentials, recordings, personal settings and device backups. Insertion uses and replaces the clipboard, leaving the newest phrase available to the game. See [Privacy](PRIVACY.md).
 
 Settings can reset the candidate bar or restore the original system Pinyin settings. Uninstall restores Pinyin only if the system still matches the plugin's last applied values. Uninstalling through Decky releases keyboard capture but may retain settings. Sign out first if you want to delete the plugin's login data.
 

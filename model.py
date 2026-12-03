@@ -4,8 +4,11 @@ from voice.waveform import DEFAULT_BAR, bar_settings
 MODIFIERS={29:'Ctrl',97:'Ctrl',42:'Shift',54:'Shift',56:'Alt',100:'Alt',125:'Super',126:'Super'}
 FUNCTION_CODES = dict(zip((f'F{i}' for i in range(1, 13)), [*range(59, 69), 87, 88]))
 FKEYS=set(FUNCTION_CODES.values())
-DEFAULTS={'version':4,'pluginEnabled':False,'enabled':False,'scheme':'full','voiceKey':'F7','voiceWanted':False,'wake':{'key':57,'mods':['Ctrl']},'adjust':{'key':66,'mods':[]},'appearance':{'x':12,'y':80,'scale':.85,'opacity':.95},'appearance_migrated':False}
+DEFAULTS={'version':4,'pluginEnabled':False,'enabled':False,'scheme':'full','voiceKey':'F7','voiceWanted':False,'voiceProvider':'doubao','minimaxKey':'','minimaxLanguage':'','wake':{'key':57,'mods':['Ctrl']},'adjust':{'key':66,'mods':[]},'appearance':{'x':12,'y':80,'scale':.85,'opacity':.95},'appearance_migrated':False}
 DEFAULTS['voiceBar'] = DEFAULT_BAR.copy()
+VOICE_PROVIDERS = ('doubao', 'minimax')
+MINIMAX_LANGUAGES = ('', 'zh', 'yue', 'ja', 'ko', 'th', 'vi', 'id', 'ms', 'fil',
+                     'en', 'fr', 'de', 'es', 'it', 'pt', 'pl', 'ru', 'uk', 'ar', 'tr')
 def validate_chord(value):
     if not isinstance(value,dict):raise ValueError('无效快捷键')
     key=value.get('key');mods=value.get('mods')
@@ -46,6 +49,12 @@ def validate(value):
                    if FUNCTION_CODES[candidate] not in keyboard_codes)
     c['voiceKey'] = key
     c['appearance']=appearance(c['appearance']);c['version']=DEFAULTS['version']
+    provider=c['voiceProvider']
+    c['voiceProvider']=provider if provider in VOICE_PROVIDERS else DEFAULTS['voiceProvider']
+    api_key=c['minimaxKey']
+    c['minimaxKey']=api_key.strip() if isinstance(api_key,str) and 0<len(api_key.strip())<=200 else ''
+    language=c['minimaxLanguage']
+    c['minimaxLanguage']=language if language in MINIMAX_LANGUAGES else DEFAULTS['minimaxLanguage']
     try: c['voiceBar'] = bar_settings(c['voiceBar'])
     except ValueError: c['voiceBar'] = DEFAULT_BAR.copy()
     return c

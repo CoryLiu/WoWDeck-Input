@@ -16,6 +16,14 @@ def initial(message='语音已关闭'):
     return dict(running=False, enabled=False, signed=False, auth='idle', qr='', message=message)
 
 
+def mask_key(value):
+    """Show that a key exists without revealing it."""
+    value = (value or '').strip()
+    if not value:
+        return ''
+    return '••••' + value[-4:]
+
+
 class VoiceControl:
     def __init__(self, user, on_notice=None, session=None):
         self.user = user
@@ -33,6 +41,16 @@ class VoiceControl:
         self.hold_token = 0
         self.hold_task = None
         self.back_hold_available = report_stream() is not None
+        # The speech provider and its credentials reach the worker through the
+        # environment, so no key ever appears in a command line or a log file.
+        self.provider = 'doubao'
+        self.api_key = ''
+        self.language = ''
+
+    def configure(self, provider='doubao', api_key='', language=''):
+        self.provider = provider if provider in ('doubao', 'minimax') else 'doubao'
+        self.api_key = (api_key or '').strip()
+        self.language = (language or '').strip()
 
     async def observe_hold(self, token):
         if token == self.hold_token: return
@@ -58,7 +76,9 @@ class VoiceControl:
         return dict(self.state, retryBlocked=self.retry_blocked, hasProfile=profile.is_dir(), hotkey=key, backHoldAvailable=self.back_hold_available,
                     r5HoldAvailable=self.back_hold_available,  # Retain the previous read-only API field.
                     testing=self.detector is not None and not self.detector.done(),
-                    testMessage=self.test_message, detectedKey=self.detected_key)
+                    testMessage=self.test_message, detectedKey=self.detected_key,
+                    provider=self.provider, keyReady=bool(self.api_key), keyMasked=mask_key(self.api_key),
+                    language=self.language)
 
     async def _detect(self):
         proc = None
@@ -89,9 +109,10 @@ class VoiceControl:
 
     async def _listening(self, enable, key):
         if not self.proc or self.proc.returncode is not None or not self.state['running']:
-            if enable: raise ValueError('请先恢复豆包连接')
+            if enable: raise ValueError('请先恢复豆包连接' if self.provider != 'minimax' else '请先恢复语音服务')
             return
-        if enable and not self.state['signed']: raise ValueError('请等待官网验证登录')
+        if enable and not self.state['signed']:
+            raise ValueError('请等待官网验证登录' if self.provider != 'minimax' else '请先在语音设置中填写 MiniMax API Key')
         if self.state['enabled'] == enable: return
         self.proc.stdin.write((f'arm {key}\n' if enable else 'disarm\n').encode())
         await self.proc.stdin.drain()
@@ -114,7 +135,14 @@ class VoiceControl:
         for key in ('DISPLAY','XAUTHORITY','PULSE_SERVER'):
             if session.get(key): env[key] = session[key]
         if not session or not env.get('DISPLAY'):
-            raise ValueError('请在 Steam 游戏模式中连接豆包')
+            raise ValueError('请在 Steam 游戏模式中连接豆包' if self.provider != 'minimax' else '请在 Steam 游戏模式中启用语音')
+        env['WDI_VOICE_PROVIDER'] = self.provider
+        if self.provider == 'minimax':
+            env['WDI_MINIMAX_KEY'] = self.api_key
+            env['WDI_MINIMAX_LANGUAGE'] = self.language
+        else:
+            env.pop('WDI_MINIMAX_KEY', None)
+            env.pop('WDI_MINIMAX_LANGUAGE', None)
         options = dict(env=env, start_new_session=True, cwd=user.pw_dir, umask=0o077)
         if os.geteuid() == 0:
             options.update(user=user.pw_uid, group=user.pw_gid, extra_groups=os.getgrouplist(user.pw_name,user.pw_gid))
@@ -182,6 +210,9 @@ class VoiceControl:
 
     async def call(self, action, key='F7'):
         async with self.lock:
+            if self.provider == 'minimax':
+                # No QR session and no stored browser profile to forget.
+                action = {'login': 'restore', 'refresh': 'restore', 'forget': 'stop'}.get(action, action)
             if action == 'arm':
                 if self.detector and not self.detector.done(): raise ValueError('请先完成按键检测')
                 await self._listening(True, key)
@@ -217,7 +248,7 @@ class VoiceControl:
                         self.state = dict(initial('登录组件无法启动，请检查游戏模式和系统组件后重试'), auth='error')
                         raise
                     self.reader = asyncio.create_task(self.read(self.proc))
-                    self.state = dict(initial('正在连接账号…'), running=True, auth='checking')
+                    self.state = dict(initial('正在连接账号…' if self.provider != 'minimax' else '正在连接 MiniMax…'), running=True, auth='checking')
                 elif action == 'forget':
                     p = await asyncio.create_subprocess_exec('/usr/bin/python3',str(WORKER),'forget',
                         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL, **self.spawn_options())

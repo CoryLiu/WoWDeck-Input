@@ -6,19 +6,19 @@
 
 ![《魔兽世界》：“无限” Steam Deck 中文输入法：中文语音输入+外接键盘](https://raw.githubusercontent.com/iCodyYang/WoWDeck-Input/main/docs/images/wowdeck-input-2.0-cover.png)
 
-[下载 v2.0.1 安装包](https://github.com/iCodyYang/WoWDeck-Input/releases/download/v2.0.1/WoWDeck-Input-2.0.1.zip) · [全部发行文件](https://github.com/iCodyYang/WoWDeck-Input/releases/tag/v2.0.1) · [语音使用指南](docs/VOICE.md) · [安装说明](INSTALL.md)
+[下载 v2.1.0 安装包](https://github.com/iCodyYang/WoWDeck-Input/releases/download/v2.1.0/WoWDeck-Input-2.1.0.zip) · [全部发行文件](https://github.com/iCodyYang/WoWDeck-Input/releases/tag/v2.1.0) · [语音使用指南](docs/VOICE.md) · [安装说明](INSTALL.md)
 
 WoWDeck Input 是面向 Steam Deck 游戏模式的 [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) 插件，提供两项可以独立开关的功能：
 
 - **实体键盘中文输入**：支持外接键盘和兼容掌机的机身键盘，全拼、小鹤双拼与可选的五笔 86。
-- **语音输入**：使用自己的豆包账号扫码登录，按住 F7 或映射为 F7 的背键说话，松开后将文字填入游戏输入框。
+- **语音输入**：使用自己的豆包账号扫码登录，或改用 MiniMax（自填 API Key）；按住 F7 或映射为 F7 的背键说话，松开后将文字填入游戏输入框。
 
-当前版本为 **2.0.1**。安装包不带任何人的登录态；每位使用者登录自己的账号。
+当前版本为 **2.1.0**。安装包不带任何人的登录态；每位使用者登录自己的账号。
 
 ## 安装与升级
 
 1. 先安装 Decky Loader；已有 Decky 可跳过。首次安装 Decky 请按[官方中文说明](https://github.com/SteamDeckHomebrew/decky-loader/blob/main/README_zh-Hans.md)操作，可能需要进入桌面模式。
-2. 下载 **`WoWDeck-Input-2.0.1.zip`**，不要解压，也不要选择 `-source` 包或 GitHub 自动生成的 “Source code”。
+2. 下载 **`WoWDeck-Input-2.1.0.zip`**，不要解压，也不要选择 `-source` 包或 GitHub 自动生成的 “Source code”。
 3. 在游戏模式打开 **… → Decky 插头图标 → 齿轮设置**，在 **常规** 中开启 **开发者模式**。
 4. 进入 **开发者 → 第三方插件 → 从 ZIP 压缩文件安装插件 → 浏览文件**，选择安装包并确认。也可以在“从 URL 安装”中粘贴上面的安装包直链。
 5. 回到插件列表，打开 **WoWDeck Input**，开启 **总开关**，按需要分别开启键盘或语音。
@@ -31,8 +31,10 @@ WoWDeck Input 是面向 Steam Deck 游戏模式的 [Decky Loader](https://github
 
 **不需要先按 Ctrl＋空格，也不需要连接外接键盘。**
 
+语音服务可选 **豆包（扫码登录）** 或 **MiniMax（自填 API Key）**，在 **语音设置 → 语音服务** 中切换。用 MiniMax 时不需要扫码，只需粘贴自己的 API Key。
+
 1. 开启 **总开关 → 语音输入 → 启用语音输入**，打开 **语音设置**。
-2. 等待二维码出现，用手机按页面提示扫码确认，看到 **账号已登录** 和 **就绪**。
+2. 等待二维码出现，用手机按页面提示扫码确认，看到 **账号已登录** 和 **就绪**。（使用 MiniMax 时这一步改为粘贴并保存 API Key）
 3. 在对应游戏的 Steam Input 布局中，把一颗背键（L4、L5、R4、R5 均可）设置为键盘 **F7 → 普通按压**。不要设成长按触发、切换保持或连发。外接键盘可直接按 F7。
 4. 选中游戏聊天输入框，**按住背键说话，松开结束**。录音时显示声音波形，随后显示“正在转写”，完成后自动填入草稿。
 
@@ -45,7 +47,7 @@ WoWDeck Input 是面向 Steam Deck 游戏模式的 [Decky Loader](https://github
 
 - **自定义听写键**：在语音设置中选择空闲功能键，再同步修改背键映射。遇到只闪一下的情况，用“检测背键映射”核对实际按键与普通按压设置。
 - **波形位置与透明度**：在“调整波形位置和透明度”中拖动预览或调整滑块，不透明度为 20%–100%。
-- **关闭与登录**：关闭语音或总开关会停止服务并保留登录资料。需要换账号时选择“退出登录”，之后重新扫码即可。
+- **关闭与登录**：关闭语音或总开关会停止服务并保留登录资料。需要换账号时选择“退出登录”，之后重新扫码即可；改用 MiniMax 时，“退出登录”会清空本机保存的 API Key。
 
 语音开关开启表示待命，按住听写键期间才录音。语音需要网络和豆包网页服务；普通键盘输入与五笔不依赖豆包账号。
 
@@ -59,7 +61,7 @@ WoWDeck Input 是面向 Steam Deck 游戏模式的 [Decky Loader](https://github
 2. 完整退出并重新进入魔兽，让组件生效。
 3. 语音填入后快速点两下同一听写键，即可清空刚填入、尚未发送的当前草稿，再按住重说。
 
-也可从 Release 下载 `WoWDeckDraft-2.0.1.zip` 手动安装到对应游戏的 `Interface/AddOns/`。压缩包随主版本编号，组件内部版本仍为 0.2.3，已安装该组件的测试版用户无需重复更新。
+也可从 Release 下载 `WoWDeckDraft-2.1.0.zip` 手动安装到对应游戏的 `Interface/AddOns/`。压缩包随主版本编号，组件内部版本仍为 0.2.3，已安装该组件的测试版用户无需重复更新。
 
 这不是任意输入框的通用撤销。发送消息、切换聊天框或改变草稿后，旧草稿的清空资格会失效。游戏内没有常驻“清空”或“拖动”按钮。
 
@@ -118,7 +120,7 @@ WoWDeck Input 是面向 Steam Deck 游戏模式的 [Decky Loader](https://github
 
 ## 隐私与账号
 
-- 键盘与五笔在本机处理。语音按键期间的音频经豆包网页服务识别，项目不提供共享账号或中转服务器。
+- 键盘与五笔在本机处理。语音按键期间的音频经豆包网页服务，或在你选择 MiniMax 时经 MiniMax 开放平台识别；项目不提供共享账号或中转服务器。自填的 MiniMax API Key 只保存在本机设置里。
 - 登录资料保存在各自设备；安装包、源码包和 GitHub 仓库不包含个人账号、Cookie、设置、录音或设备备份。
 - 语音填入使用系统剪贴板，会替换当前剪贴板内容，保留最新一句供游戏读取；不会自动恢复上次的话。
 - 插件不把听写正文写入自己的历史记录。反馈问题时不要发送账号文件、聊天正文或录音。

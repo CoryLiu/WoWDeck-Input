@@ -6,8 +6,9 @@ sys.path.insert(0,str(pathlib.Path(__file__).parent))
 import evdev_mod as ev
 from voice.control import VoiceControl
 from voice.waveform import bar_settings
+from voice import minimax_asr
 from host_session import GameSession, steam_processes
-from model import FUNCTION_CODES,DEFAULTS,MODIFIERS,Chord,appearance,validate,validate_chord,effective_scheme
+from model import FUNCTION_CODES,DEFAULTS,MODIFIERS,MINIMAX_LANGUAGES,VOICE_PROVIDERS,Chord,appearance,validate,validate_chord,effective_scheme
 
 def is_external_keyboard(dev):
     if dev.info.vendor == 0x28de:
@@ -85,6 +86,7 @@ class Plugin:
         self.user = self.session_user()
         self.session = GameSession(self.user)
         self.voice = VoiceControl(self.user, self._voice_notice, session=self.session)
+        self.voice.configure(self.config['voiceProvider'], self.config['minimaxKey'], self.config['minimaxLanguage'])
         self.version = json.loads(pathlib.Path(__file__).with_name('package.json').read_text())['version']
         self.voice_keys_down = set()
         self.grab_timeout = None
@@ -470,6 +472,105 @@ class Plugin:
     async def get_voice_state(self):
         return dict(self.voice.view(self.config['voiceKey']), wanted=self.config['voiceWanted'], bar=self.config['voiceBar'])
 
+    async def restart_voice(self):
+        # The provider and its key live in the worker environment, so the helper
+        # has to be restarted whenever either one changes.
+        await self.voice.call('stop')
+        self.voice.configure(self.config['voiceProvider'], self.config['minimaxKey'], self.config['minimaxLanguage'])
+        if self.config['voiceWanted']:
+            await self.voice.call('restore')
+
+    async def set_voice_provider(self, provider):
+        async with self.lock:
+            self.require_master()
+            if provider not in VOICE_PROVIDERS:
+                raise ValueError('语音服务无效')
+            if self.config['voiceProvider'] == provider:
+                return await self.get_voice_state()
+            self.save_voice_option('voiceProvider', provider)
+            await self.restart_voice()
+            return await self.get_voice_state()
+
+    async def set_minimax_key(self, key):
+        async with self.lock:
+            self.require_master()
+            if not isinstance(key, str):
+                raise ValueError('API Key 无效')
+            value = key.strip()
+            if len(value) > 200:
+                raise ValueError('API Key 过长')
+            return await self.save_minimax_key(value)
+
+    async def set_minimax_language(self, language):
+        async with self.lock:
+            self.require_master()
+            if not isinstance(language, str) or language not in MINIMAX_LANGUAGES:
+                raise ValueError('识别语种无效')
+            if self.config['minimaxLanguage'] == language:
+                return await self.get_voice_state()
+            self.save_voice_option('minimaxLanguage', language)
+            await self.restart_voice()
+            return await self.get_voice_state()
+
+    @staticmethod
+    def extract_api_key(text):
+        return minimax_asr.extract_key(text)
+
+    async def session_command(self, script, *args):
+        """Run a helper as the session user with the current game display."""
+        session = self.session.read()
+        env = dict(os.environ, HOME=self.user.pw_dir, USER=self.user.pw_name, LOGNAME=self.user.pw_name,
+                   XDG_RUNTIME_DIR=f'/run/user/{self.user.pw_uid}',
+                   DBUS_SESSION_BUS_ADDRESS=f'unix:path=/run/user/{self.user.pw_uid}/bus', LANG='C.UTF-8')
+        for key in ['LD_LIBRARY_PATH', 'LD_PRELOAD', 'PYTHONPATH', 'PYTHONHOME']:
+            env.pop(key, None)
+        for key in ('DISPLAY', 'XAUTHORITY'):
+            if session.get(key):
+                env[key] = session[key]
+        options = {}
+        if os.geteuid() == 0:
+            options = dict(user=self.user.pw_uid, group=self.user.pw_gid,
+                           extra_groups=os.getgrouplist(self.user.pw_name, self.user.pw_gid))
+        p = await asyncio.create_subprocess_exec('/usr/bin/python3', str(script), *args,
+                                                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+                                                 env=env, **options)
+        try:
+            out, err = await asyncio.wait_for(p.communicate(), 10)
+        except asyncio.TimeoutError:
+            p.kill()
+            await p.wait()
+            raise ValueError('读取剪贴板超时，请重试')
+        if p.returncode:
+            raise ValueError(err.decode(errors='replace').strip()[:120] or '读取剪贴板失败')
+        return out.decode('utf-8', 'replace').strip()
+
+    async def import_minimax_key_from_clipboard(self):
+        async with self.lock:
+            self.require_master()
+            helper = pathlib.Path(__file__).resolve().parent / 'voice' / 'clipboard_read.py'
+            text = await self.session_command(helper)
+            return await self.save_minimax_key(self.extract_api_key(text))
+
+    async def import_minimax_key_from_file(self):
+        async with self.lock:
+            self.require_master()
+            helper = pathlib.Path(__file__).resolve().parent / 'voice' / 'keyfile.py'
+            p = await asyncio.create_subprocess_exec('/usr/bin/python3', str(helper),
+                                                     stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+            out, _ = await asyncio.wait_for(p.communicate(), 10)
+            text = out.decode('utf-8', 'replace').strip()
+            if not text:
+                raise ValueError('SD 卡上没找到 minimax_key.txt')
+            return await self.save_minimax_key(self.extract_api_key(text))
+
+    async def save_minimax_key(self, value):
+        """Store an imported key and restart the helper with it."""
+        if self.config['minimaxKey'] == value:
+            return await self.get_voice_state()
+        self.save_voice_option('minimaxKey', value)
+        await self.restart_voice()
+        return await self.get_voice_state()
+
     async def install_chat_draft(self):
         self.require_master()
         helper = pathlib.Path(__file__).resolve().parent / 'voice' / 'draft_install.py'
@@ -509,6 +610,10 @@ class Plugin:
                 await decky.emit('preferences',self.config)
                 if not self.voice.state['running']:
                     await self.voice.call('restore')
+                if not self.voice.state['signed'] and self.config['voiceProvider']=='minimax':
+                    for _ in range(40):
+                        await asyncio.sleep(.1)
+                        if self.voice.state['signed']: break
                 if self.voice.state['signed']:
                     await self.arm_voice()
             else:
@@ -517,6 +622,12 @@ class Plugin:
                     self.voice_keys_down.clear()
                     await decky.emit('preferences',self.config)
                 command = {'disarm':'stop','logout':'forget'}.get(action,action)
+                if action == 'logout' and self.config['voiceProvider']=='minimax':
+                    # There is no stored account to forget: drop the API key instead.
+                    self.save_voice_option('minimaxKey','')
+                    await self.voice.call('stop')
+                    self.voice.configure(self.config['voiceProvider'], self.config['minimaxKey'], self.config['minimaxLanguage'])
+                    return await self.get_voice_state()
                 await self.voice.call(command, key)
             return await self.get_voice_state()
 

@@ -11,6 +11,7 @@ import tempfile
 import time
 from pathlib import Path
 import game
+import minimax_asr
 from game import FUNCTION_KEYS, VoiceKey, focused_game, wave_has_focus
 from waveform import DEFAULT_BAR, WaveMeter, bar_settings, error_label
 
@@ -18,6 +19,7 @@ HERE = Path(__file__).resolve().parent
 PROFILE = Path.home() / '.local' / 'share' / 'wowdeck-input' / 'doubao-browser'
 RATE = 32000   # 16 kHz, signed 16-bit mono
 MAX_SECONDS = 20
+PROVIDERS = ('doubao', 'minimax')
 UI_HEARTBEAT_TTL = 2  # Allow Steam's background UI timer to tick at 1 Hz.
 HOLD_SECONDS = .28
 DOUBLE_TAP_GAP = .36
@@ -105,6 +107,14 @@ class Session:
         self.diagnostics = {}
         self.enabled = self.signed = False
         self.auth = 'checking'
+        # The speech provider is chosen by the Decky side and passed in the environment.
+        # The MiniMax provider needs no browser: it uploads the finished recording.
+        self.provider = (os.environ.get('WDI_VOICE_PROVIDER') or 'doubao').strip().lower()
+        if self.provider not in PROVIDERS:
+            self.provider = 'doubao'
+        self.api_key = (os.environ.get('WDI_MINIMAX_KEY') or '').strip()
+        self.language = (os.environ.get('WDI_MINIMAX_LANGUAGE') or '').strip()
+        self.model = (os.environ.get('WDI_MINIMAX_MODEL') or minimax_asr.MODEL).strip()
         self.hotkey_name = 'F7'
         self.physical_down = self.key_level = False
         self.external_until = 0.0
@@ -124,6 +134,9 @@ class Session:
         self.login_deadline = time.monotonic() + 45
         self.login_stage = 'starting'
         self.credit = None
+        if self.provider == 'minimax':
+            # An API key has no server session that can expire.
+            self.connect_until = time.monotonic() + 86400
 
     def status(self, message=None, phase=None, hide_keyboard=False):
         if message is not None:
@@ -136,7 +149,7 @@ class Session:
                 self.accept_cancel = False
             if phase in ('error','recognizing','done','cancelled'):
                 self.wave_status(phase)
-        state = dict(phase=self.phase, notice=self.notice_id, hold=self.hold_token, hideKeyboard=self.hide_keyboard, enabled=self.enabled, signed=self.signed, auth=self.auth, qr=self.qr, message=self.credit or '', diagnostics=self.diagnostics)
+        state = dict(phase=self.phase, notice=self.notice_id, hold=self.hold_token, hideKeyboard=self.hide_keyboard, enabled=self.enabled, signed=self.signed, auth=self.auth, qr=self.qr, message=self.credit or '', diagnostics=self.diagnostics, provider=self.provider)
         if state != getattr(self, 'last_state', None):
             self.last_state = state
             send(**state)
@@ -168,12 +181,15 @@ class Session:
         self.diagnostics = {}
         self.pending_id = self.seq + 1
         self.pending_until = time.monotonic() + MAX_SECONDS + 8
-        self.issue('start', id=self.pending_id)
+        if self.provider != 'minimax':
+            # The MiniMax provider uploads the finished recording; it has no live socket.
+            self.issue('start', id=self.pending_id)
 
     def cancel_stream(self):
         if self.pending_id is not None:
             self.pending_id = None
-            self.issue('cancel')
+            if self.provider != 'minimax':
+                self.issue('cancel')
 
     async def connect(self):
         browser = qml_binary()
@@ -370,7 +386,7 @@ class Session:
                 elif action == 'disarm':
                     async with self.input_lock:
                         await self.disarm()
-                    self.status('听写已暂停，豆包连接已保留')
+                    self.status('听写已暂停，豆包连接已保留' if self.provider != 'minimax' else '听写已暂停，MiniMax 设置已保留')
                 elif action == 'stop':
                     return
         finally:
@@ -590,7 +606,8 @@ class Session:
             if remaining:
                 audio.extend(chunk[:remaining])
                 if self.pending_id is not None and not self.discard_requested and self.target_active(self.target, self.target_epoch):
-                    self.issue('chunk', id=self.pending_id, audio=base64.b64encode(chunk[:remaining]).decode())
+                    if self.provider != 'minimax':
+                        self.issue('chunk', id=self.pending_id, audio=base64.b64encode(chunk[:remaining]).decode())
             levels = meter.feed(chunk)
             window = self.wave_window
             if levels and self.phase=='recording' and window and window.returncode is None and not window.stdin.is_closing():
@@ -716,11 +733,31 @@ class Session:
         elif not any(data):
             self.cancel_stream()
             self.status('麦克风录到的是静音，请检查输入音量或静音开关。', 'error')
+        elif self.provider == 'minimax':
+            await self.recognize(data)
         elif self.pending_id is not None:
             self.pending_until = time.monotonic() + 8
             self.issue('finish', id=self.pending_id)
         else:
             self.status('语音连接已结束，请重新按住说话。', 'error')
+
+    async def recognize(self, data):
+        """Upload the finished recording to MiniMax and paste the recognized text."""
+        # The upload replaces the live socket: no pending recognition is left to time out.
+        self.pending_id = None
+        try:
+            text = await asyncio.to_thread(minimax_asr.recognize, data, self.api_key, self.model, self.language)
+        except RuntimeError as error:
+            self.status(str(error)[:160], 'error')
+            return
+        except Exception:
+            self.status('MiniMax 识别失败，请稍后重试。', 'error')
+            return
+        if self.discard_requested:
+            return
+        if not self.enabled or not self.signed:
+            return
+        await self.paste(text)
 
     async def hotkey(self):
         next_focus_check = 0
@@ -731,6 +768,10 @@ class Session:
                 self.status('语音连接已暂停。')
                 return
             if not self.signed:
+                if self.provider == 'minimax':
+                    # Wait for the Decky side to deliver a key; nothing expires here.
+                    await asyncio.sleep(.5)
+                    continue
                 if not self.qr and now > self.login_deadline:
                     stage = {'starting':'组件启动', 'browser_ready':'网页加载', 'page_loaded':'登录页面',
                              'waiting_qr':'官网二维码'}.get(self.login_stage, '登录页面')
@@ -779,8 +820,17 @@ class Session:
     async def run(self):
         tasks = []
         try:
-            await self.connect()
-            tasks = [asyncio.create_task(fn()) for fn in (self.controls, self.browser_events, self.hotkey, self.sample_keys)]
+            if self.provider == 'minimax':
+                # No browser and no account: the API key is the only credential.
+                self.signed = bool(self.api_key)
+                self.auth = 'signed' if self.signed else 'error'
+                self.status('MiniMax 已就绪，按住听写键说话。' if self.signed
+                           else '尚未设置 MiniMax API Key，请在语音设置中填写。')
+                workers = (self.controls, self.hotkey, self.sample_keys)
+            else:
+                await self.connect()
+                workers = (self.controls, self.browser_events, self.hotkey, self.sample_keys)
+            tasks = [asyncio.create_task(fn()) for fn in workers]
             done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
             for task in done:
                 task.result()

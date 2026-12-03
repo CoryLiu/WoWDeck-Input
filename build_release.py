@@ -11,9 +11,9 @@ CORE = ('wubi.py', 'data/wubi86/wubi86.dict.yaml', 'data/wubi86/LICENSE',
         'data/wubi86/AUTHORS', 'data/wubi86/SOURCE.json', 'data/wubi86/COPYING.GPL3', 'main.py', 'model.py', 'host_session.py', 'package.json', 'plugin.json', 'dist/index.js',
         'LICENSE', 'NOTICE.md', 'README.md', 'README.en.md', 'INSTALL.md',
         'PRIVACY.md', 'RELEASE_NOTES.md', 'docs/VOICE.md')
-VOICE = ('Browser.qml', 'LICENSE-Murmur.txt', 'clipboard_delivery.py', 'control.py',
-         'deck_hold.py', 'draft_install.py', 'game.py', 'site.js', 'wave_window.py',
-         'waveform.py', 'worker.py', 'xedges.py')
+VOICE = ('Browser.qml', 'LICENSE-Murmur.txt', 'clipboard_delivery.py', 'clipboard_read.py',
+         'control.py', 'deck_hold.py', 'draft_install.py', 'game.py', 'keyfile.py',
+         'minimax_asr.py', 'site.js', 'wave_window.py', 'waveform.py', 'worker.py', 'xedges.py')
 EVDEV = ('LICENSE.python-evdev', '__init__.py', 'device.py', 'ecodes.py', 'eventio.py',
          'eventio_async.py', 'events.py', 'input.py', 'util.py')
 ADDON = ('companion/WoWDeckDraft/WoWDeckDraft.toc', 'companion/WoWDeckDraft/WoWDeckDraft.lua')
@@ -29,7 +29,8 @@ SOURCE = ('src/utility/wubi.ts', 'tests/wubi.mjs', 'tests/wubi-context.mjs', 'te
           'tests/test_voice_cancel.py', 'tests/test_voice_stream.py', 'tests/test_deck_hold.py',
           'tests/test_waveform.py', 'tests/voice-site.mjs', 'tests/voice_smoke.py',
           'tests/wave-editor.mjs', 'tests/test_release_privacy.py', 'tests/test_compatibility.py',
-          'tests/test_startup_recovery.py', 'tests/login-page.mjs')
+          'tests/test_startup_recovery.py', 'tests/login-page.mjs', 'tests/test_minimax.py',
+          'tests/test_key_import.py')
 
 # Report only the rule and file, never the matched credential or private value.
 # The explicit file list is the main boundary; these scans are additional guards.
