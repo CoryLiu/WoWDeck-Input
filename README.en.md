@@ -2,11 +2,18 @@
 
 [简体中文](README.md) | **English**
 
+> This repository is a fork of [iCodyYang/WoWDeck-Input](https://github.com/iCodyYang/WoWDeck-Input).
+> Starting with **v2.1.0** it adds MiniMax speech-to-text (your own API key, no QR sign-in) and
+> keyboard-free key import. The original author's copyright and license terms are preserved in
+> [LICENSE](LICENSE) / [NOTICE.md](NOTICE.md); this fork stays under the original BSD-3-Clause terms.
+> Please file issues here; upstream issues belong in the [original repository](https://github.com/iCodyYang/WoWDeck-Input/issues).
+
+
 **Chinese voice input and external keyboard support for World of Warcraft: Forever in Steam Deck Gaming Mode.**
 
 ![WoWDeck Input: Chinese voice input and external keyboard support](https://raw.githubusercontent.com/iCodyYang/WoWDeck-Input/main/docs/images/wowdeck-input-2.0-cover.png)
 
-[Download v2.1.0](https://github.com/iCodyYang/WoWDeck-Input/releases/download/v2.1.0/WoWDeck-Input-2.1.0.zip) · [Release files](https://github.com/iCodyYang/WoWDeck-Input/releases/tag/v2.1.0) · [Detailed voice guide (Chinese)](docs/VOICE.md)
+[Download v2.1.0](https://github.com/CoryLiu/WoWDeck-Input/releases/download/v2.1.0/WoWDeck-Input-2.1.0.zip) · [Release files](https://github.com/CoryLiu/WoWDeck-Input/releases/tag/v2.1.0) · [Detailed voice guide (Chinese)](docs/VOICE.md)
 
 WoWDeck Input is a [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) plugin with two independently controlled features:
 

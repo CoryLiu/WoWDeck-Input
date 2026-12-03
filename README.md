@@ -2,11 +2,16 @@
 
 **简体中文** | [English](README.en.md)
 
+> 本仓库是 [iCodyYang/WoWDeck-Input](https://github.com/iCodyYang/WoWDeck-Input) 的分支。
+> 从 **v2.1.0** 起新增 MiniMax 语音识别（自填 API Key，无需扫码）与 Key 免输入导入。
+> 原作者与版权声明见 [LICENSE](LICENSE) / [NOTICE.md](NOTICE.md)，本分支沿用原项目的 BSD-3-Clause 许可。
+> 反馈与问题请提到本仓库；上游问题请提到 [原仓库](https://github.com/iCodyYang/WoWDeck-Input/issues)。
+
 **在 Steam Deck 游戏模式下玩《魔兽世界》：“无限”时，支持中文语音输入+外接键盘**
 
 ![《魔兽世界》：“无限” Steam Deck 中文输入法：中文语音输入+外接键盘](https://raw.githubusercontent.com/iCodyYang/WoWDeck-Input/main/docs/images/wowdeck-input-2.0-cover.png)
 
-[下载 v2.1.0 安装包](https://github.com/iCodyYang/WoWDeck-Input/releases/download/v2.1.0/WoWDeck-Input-2.1.0.zip) · [全部发行文件](https://github.com/iCodyYang/WoWDeck-Input/releases/tag/v2.1.0) · [语音使用指南](docs/VOICE.md) · [安装说明](INSTALL.md)
+[下载 v2.1.0 安装包](https://github.com/CoryLiu/WoWDeck-Input/releases/download/v2.1.0/WoWDeck-Input-2.1.0.zip) · [全部发行文件](https://github.com/CoryLiu/WoWDeck-Input/releases/tag/v2.1.0) · [语音使用指南](docs/VOICE.md) · [安装说明](INSTALL.md)
 
 WoWDeck Input 是面向 Steam Deck 游戏模式的 [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) 插件，提供两项可以独立开关的功能：
 
