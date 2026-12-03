@@ -59,9 +59,9 @@ class MiniMaxClient(unittest.TestCase):
             return FakeResponse(json_bytes({'text': ' 你好世界 ', 'duration': 1.2}))
 
         with patch.object(minimax_asr.urllib.request, 'urlopen', fake_urlopen):
-            text = minimax_asr.recognize(b'\x00\x00'*100, 'sk-test')
+            text = minimax_asr.recognize(b'\x00\x00'*100, 'dummykey-test')
         self.assertEqual(text, '你好世界')
-        self.assertEqual(seen['auth'], 'Bearer sk-test')
+        self.assertEqual(seen['auth'], 'Bearer dummykey-test')
         self.assertIn('multipart/form-data', seen['type'])
 
     def test_language_header(self):
@@ -72,7 +72,7 @@ class MiniMaxClient(unittest.TestCase):
             return FakeResponse(json_bytes({'text': 'hi'}))
 
         with patch.object(minimax_asr.urllib.request, 'urlopen', fake_urlopen):
-            minimax_asr.recognize(b'\x00\x00'*100, 'sk-test', language='en')
+            minimax_asr.recognize(b'\x00\x00'*100, 'dummykey-test', language='en')
         self.assertEqual(seen['language'], 'en')
 
     def test_http_error_becomes_chinese_message(self):
@@ -81,7 +81,7 @@ class MiniMaxClient(unittest.TestCase):
 
         with patch.object(minimax_asr.urllib.request, 'urlopen', fake_urlopen):
             with self.assertRaises(RuntimeError) as caught:
-                minimax_asr.recognize(b'\x00\x00'*100, 'sk-test')
+                minimax_asr.recognize(b'\x00\x00'*100, 'dummykey-test')
         self.assertIn('API Key', str(caught.exception))
 
     def test_network_error_becomes_chinese_message(self):
@@ -90,13 +90,13 @@ class MiniMaxClient(unittest.TestCase):
 
         with patch.object(minimax_asr.urllib.request, 'urlopen', fake_urlopen):
             with self.assertRaises(RuntimeError) as caught:
-                minimax_asr.recognize(b'\x00\x00'*100, 'sk-test')
+                minimax_asr.recognize(b'\x00\x00'*100, 'dummykey-test')
         self.assertIn('网络', str(caught.exception))
 
     def test_empty_text_is_an_error(self):
         with patch.object(minimax_asr.urllib.request, 'urlopen', lambda request, timeout=None: FakeResponse(json_bytes({'text': ''}))):
             with self.assertRaises(RuntimeError):
-                minimax_asr.recognize(b'\x00\x00'*100, 'sk-test')
+                minimax_asr.recognize(b'\x00\x00'*100, 'dummykey-test')
 
 
 def json_bytes(value):
@@ -106,7 +106,7 @@ def json_bytes(value):
 
 class MaskKey(unittest.TestCase):
     def test_only_the_tail_is_shown(self):
-        self.assertEqual(mask_key('sk-abcdefgh1234'), '••••1234')
+        self.assertEqual(mask_key('dummykey-abcdefgh1234'), '••••1234')
         self.assertEqual(mask_key(''), '')
         self.assertEqual(mask_key(None), '')
 
@@ -116,9 +116,9 @@ class Settings(unittest.TestCase):
         self.assertEqual(model.validate({})['voiceProvider'], 'doubao')
 
     def test_minimax_key_is_kept(self):
-        config = model.validate({'voiceProvider': 'minimax', 'minimaxKey': ' sk-test ', 'minimaxLanguage': 'zh'})
+        config = model.validate({'voiceProvider': 'minimax', 'minimaxKey': ' dummykey-test ', 'minimaxLanguage': 'zh'})
         self.assertEqual(config['voiceProvider'], 'minimax')
-        self.assertEqual(config['minimaxKey'], 'sk-test')
+        self.assertEqual(config['minimaxKey'], 'dummykey-test')
         self.assertEqual(config['minimaxLanguage'], 'zh')
 
     def test_invalid_values_fall_back(self):
@@ -130,7 +130,7 @@ class Settings(unittest.TestCase):
 
 class MiniMaxWorker(unittest.IsolatedAsyncioTestCase):
     def session(self, tmp, **env):
-        with patch.dict('os.environ', {'WDI_VOICE_PROVIDER': 'minimax', 'WDI_MINIMAX_KEY': 'sk-test', **env}):
+        with patch.dict('os.environ', {'WDI_VOICE_PROVIDER': 'minimax', 'WDI_MINIMAX_KEY': 'dummykey-test', **env}):
             return worker.Session(Path(tmp))
 
     async def test_no_browser_command_is_issued(self):
